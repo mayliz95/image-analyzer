@@ -1,0 +1,27 @@
+# Dependencias
+node_modules/
+
+# Variables de entorno (nunca subir claves). El ejemplo sí se versiona.
+.env
+.env.*
+!.env.example
+
+# Artefactos de build
+dist/
+build/
+coverage/
+*.tsbuildinfo
+
+# Logs
+*.log
+npm-debug.log*
+
+# Configuración local de Claude Code (permisos personales, no del proyecto)
+.claude/settings.local.json
+
+# Sistema operativo y editores
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json
