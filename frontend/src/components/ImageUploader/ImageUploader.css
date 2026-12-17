@@ -27,6 +27,7 @@
 }
 
 .uploader-drop:hover,
+.uploader-drop.is-dragging,
 .uploader-input:focus-visible + .uploader-drop {
   border-color: var(--color-primary);
   background: var(--color-primary-soft);
@@ -50,6 +51,13 @@
 .uploader-hint {
   color: var(--color-muted);
   font-size: 0.875rem;
+}
+
+.uploader-error {
+  margin: var(--space-1) 0 0;
+  color: var(--color-danger);
+  font-size: 0.9rem;
+  font-weight: 600;
 }
 
 .uploader-preview {
