@@ -18,4 +18,22 @@ describe('App', () => {
       screen.getByText(/sube una imagen y descubre qué contiene/i),
     ).toBeInTheDocument()
   })
+
+  it('lets the user choose an image', () => {
+    render(<App />)
+
+    expect(screen.getByLabelText(/elige una imagen/i)).toBeInTheDocument()
+  })
+
+  it('shows the analyze button disabled until there is an image', () => {
+    render(<App />)
+
+    expect(screen.getByRole('button', { name: 'Analizar' })).toBeDisabled()
+  })
+
+  it('tells the user where the tags will appear before analyzing anything', () => {
+    render(<App />)
+
+    expect(screen.getByText(/aquí aparecerán las etiquetas/i)).toBeInTheDocument()
+  })
 })
