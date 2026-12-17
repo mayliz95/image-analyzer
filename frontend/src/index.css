@@ -1,3 +1,23 @@
+:root {
+  --color-bg: #f3f5fb;
+  --color-surface: #ffffff;
+  --color-text: #1f2937;
+  --color-muted: #5b6472;
+  --color-border: #cfd6e4;
+  --color-primary: #4338ca;
+  --color-primary-hover: #3730a3;
+  --color-primary-soft: #eef0ff;
+  --color-disabled: #a9afc0;
+  --color-danger: #dc2626;
+  --color-danger-hover: #b91c1c;
+  --radius: 12px;
+  --shadow: 0 1px 3px rgba(31, 41, 55, 0.08), 0 8px 24px rgba(31, 41, 55, 0.06);
+  --space-1: 0.5rem;
+  --space-2: 1rem;
+  --space-3: 1.5rem;
+  --space-4: 2rem;
+}
+
 *,
 *::before,
 *::after {
@@ -6,6 +26,13 @@
 
 body {
   margin: 0;
+  background: var(--color-bg);
+  color: var(--color-text);
   font-family: system-ui, 'Segoe UI', Roboto, sans-serif;
   line-height: 1.5;
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-primary);
+  outline-offset: 2px;
 }

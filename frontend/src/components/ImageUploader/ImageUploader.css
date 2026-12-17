@@ -1,0 +1,124 @@
+.uploader {
+  position: relative;
+}
+
+/* The real input stays in the page for keyboards and screen readers, but the label is what is seen. */
+.uploader-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+
+.uploader-drop {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+  padding: var(--space-4) var(--space-2);
+  border: 2px dashed var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  text-align: center;
+  cursor: pointer;
+  transition:
+    border-color 0.15s,
+    background-color 0.15s;
+}
+
+.uploader-drop:hover,
+.uploader-drop.is-dragging,
+.uploader-input:focus-visible + .uploader-drop {
+  border-color: var(--color-primary);
+  background: var(--color-primary-soft);
+}
+
+.uploader-input:focus-visible + .uploader-drop {
+  outline: 3px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.uploader-icon {
+  width: 3rem;
+  height: 3rem;
+  color: var(--color-primary);
+}
+
+.uploader-title {
+  font-weight: 600;
+}
+
+.uploader-hint {
+  color: var(--color-muted);
+  font-size: 0.875rem;
+}
+
+.uploader-error {
+  margin: var(--space-1) 0 0;
+  color: var(--color-danger);
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.uploader-preview {
+  position: relative;
+  margin: 0;
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+}
+
+.uploader-preview-image {
+  display: block;
+  width: 100%;
+  height: 16rem;
+  object-fit: contain;
+  background: var(--color-bg);
+}
+
+.uploader-preview-name {
+  position: absolute;
+  bottom: var(--space-1);
+  left: var(--space-1);
+  max-width: calc(100% - 1rem);
+  padding: 0.15rem 0.6rem;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.92);
+  font-size: 0.8rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.uploader-remove {
+  position: absolute;
+  top: var(--space-1);
+  right: var(--space-1);
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: var(--color-danger);
+  color: #ffffff;
+  cursor: pointer;
+  transition: background-color 0.15s;
+}
+
+.uploader-remove:hover {
+  background: var(--color-danger-hover);
+}
+
+.uploader-remove svg {
+  width: 1.1rem;
+  height: 1.1rem;
+}
+
+@media (min-width: 720px) {
+  .uploader-preview-image {
+    height: 20rem;
+  }
+}
