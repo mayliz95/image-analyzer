@@ -8,7 +8,22 @@ try {
   // No .env file: rely on the variables already set in the environment.
 }
 
-const PORT = 3000;
+const DEFAULT_PORT = 3000;
+
+/** Reads an optional environment variable that must be a positive integer. */
+function readPositiveInteger(name: string): number | undefined {
+  const raw = process.env[name];
+  if (!raw) {
+    return undefined;
+  }
+
+  const value = Number(raw);
+  if (!Number.isInteger(value) || value < 1) {
+    console.error(`${name} must be a positive integer.`);
+    process.exit(1);
+  }
+  return value;
+}
 
 const apiKey = process.env.IMAGGA_API_KEY;
 const apiSecret = process.env.IMAGGA_API_SECRET;
@@ -20,21 +35,20 @@ if (!apiKey || !apiSecret) {
   process.exit(1);
 }
 
-const rawLimit = process.env.IMAGGA_TAG_LIMIT;
-const limit = rawLimit ? Number(rawLimit) : undefined;
-
-if (limit !== undefined && (!Number.isInteger(limit) || limit < 1)) {
-  console.error('IMAGGA_TAG_LIMIT must be a positive integer.');
-  process.exit(1);
-}
+const port = readPositiveInteger('PORT') ?? DEFAULT_PORT;
+const maxUploadSizeMb = readPositiveInteger('MAX_UPLOAD_SIZE_MB');
 
 const analyzer = new ImaggaAnalyzer({
   apiKey,
   apiSecret,
   language: process.env.IMAGGA_LANGUAGE,
-  limit,
+  limit: readPositiveInteger('IMAGGA_TAG_LIMIT'),
 });
 
-createApp(analyzer).listen(PORT, () => {
-  console.log(`Server listening on http://localhost:${PORT}`);
+const app = createApp(analyzer, {
+  maxUploadSizeBytes: maxUploadSizeMb && maxUploadSizeMb * 1024 * 1024,
+});
+
+app.listen(port, () => {
+  console.log(`Server listening on http://localhost:${port}`);
 });
