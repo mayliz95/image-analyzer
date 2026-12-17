@@ -8,7 +8,7 @@ interface ResultsPanelProps {
 
 function ResultsPanel({ tags }: ResultsPanelProps) {
   return (
-    <section className="results" aria-labelledby="results-title">
+    <section className="results" aria-labelledby="results-title" aria-live="polite">
       <h2 id="results-title" className="results-title">
         Etiquetas
       </h2>
