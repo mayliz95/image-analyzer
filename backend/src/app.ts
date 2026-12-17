@@ -1,4 +1,5 @@
 import express from 'express';
+import { errorHandler, notFoundHandler } from './middleware/errorHandler';
 import { createAnalyzeRouter } from './routes/analyze';
 import type { ImageAnalyzer } from './types/analysis';
 
@@ -10,6 +11,10 @@ export function createApp(analyzer: ImageAnalyzer) {
   });
 
   app.use('/api', createAnalyzeRouter(analyzer));
+
+  // These must be registered last so they catch whatever the routes above did not handle.
+  app.use(notFoundHandler);
+  app.use(errorHandler);
 
   return app;
 }

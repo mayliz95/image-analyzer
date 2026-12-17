@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import multer from 'multer';
+import { AppError } from '../errors/AppError';
 import type { AnalyzeResponse, ImageAnalyzer } from '../types/analysis';
 
 // The image is kept in memory: it is forwarded to the AI provider, never stored on disk.
@@ -10,8 +11,7 @@ export function createAnalyzeRouter(analyzer: ImageAnalyzer): Router {
 
   router.post('/analyze', upload.single('image'), async (req, res) => {
     if (!req.file) {
-      res.status(400).json({ error: 'No image file provided. Send it in the "image" field.' });
-      return;
+      throw new AppError(400, 'No image file provided. Send it in the "image" field.');
     }
 
     const tags = await analyzer.analyze({

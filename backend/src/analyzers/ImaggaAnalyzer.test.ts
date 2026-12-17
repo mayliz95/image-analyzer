@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import { AppError } from '../errors/AppError';
 import { ImaggaAnalyzer } from './ImaggaAnalyzer';
 
 const image = { buffer: Buffer.from('fake-image-bytes'), mimeType: 'image/png' };
@@ -90,19 +91,74 @@ describe('ImaggaAnalyzer', () => {
     expect(String(fetchFn.mock.calls[0][0])).toBe('https://api.imagga.com/v2/tags?limit=5');
   });
 
-  it('fails with the reason given by Imagga when it answers with an error status', async () => {
+  it('fails with a 502 and keeps the reason given by Imagga as the cause', async () => {
     const { analyzer } = buildAnalyzer(
       jsonResponse({ status: { type: 'error', text: 'Invalid credentials' } }, 401),
     );
 
-    await expect(analyzer.analyze(image)).rejects.toThrow(
-      'Imagga request failed with status 401: Invalid credentials',
-    );
+    const error = await analyzer.analyze(image).catch((e) => e);
+
+    expect(error).toBeInstanceOf(AppError);
+    expect(error.statusCode).toBe(502);
+    expect(error.message).toBe('Image analysis service failed');
+    expect(error.cause.message).toBe('Imagga request failed with status 401: Invalid credentials');
   });
 
-  it('fails with only the status code when the error response has no reason', async () => {
+  it('fails with a 502 when the error response has no reason', async () => {
     const { analyzer } = buildAnalyzer(new Response('Bad gateway', { status: 502 }));
 
-    await expect(analyzer.analyze(image)).rejects.toThrow('Imagga request failed with status 502');
+    const error = await analyzer.analyze(image).catch((e) => e);
+
+    expect(error.statusCode).toBe(502);
+    expect(error.cause.message).toBe('Imagga request failed with status 502');
+  });
+
+  it('fails with a 502 when Imagga cannot be reached', async () => {
+    const { analyzer, fetchFn } = buildAnalyzer(jsonResponse({}));
+    fetchFn.mockRejectedValue(new TypeError('fetch failed'));
+
+    const error = await analyzer.analyze(image).catch((e) => e);
+
+    expect(error).toBeInstanceOf(AppError);
+    expect(error.statusCode).toBe(502);
+    expect(error.message).toBe('Image analysis service is unavailable');
+  });
+
+  it('fails with a 504 when Imagga takes too long to answer', async () => {
+    const { analyzer, fetchFn } = buildAnalyzer(jsonResponse({}));
+    fetchFn.mockRejectedValue(new DOMException('The operation timed out.', 'TimeoutError'));
+
+    const error = await analyzer.analyze(image).catch((e) => e);
+
+    expect(error).toBeInstanceOf(AppError);
+    expect(error.statusCode).toBe(504);
+    expect(error.message).toBe('Image analysis service timed out');
+  });
+
+  it('gives the request a time limit', async () => {
+    const { analyzer, fetchFn } = buildAnalyzer(jsonResponse({ result: { tags: [] } }));
+
+    await analyzer.analyze(image);
+
+    expect(fetchFn.mock.calls[0][1].signal).toBeInstanceOf(AbortSignal);
+  });
+
+  it('fails with a 502 when Imagga answers with something that is not the expected JSON', async () => {
+    const { analyzer } = buildAnalyzer(new Response('<html>oops</html>', { status: 200 }));
+
+    const error = await analyzer.analyze(image).catch((e) => e);
+
+    expect(error.statusCode).toBe(502);
+    expect(error.message).toBe('Image analysis service returned an invalid response');
+    expect(error.cause).toBeInstanceOf(Error);
+  });
+
+  it('fails with a 502 when the JSON answer does not contain the list of tags', async () => {
+    const { analyzer } = buildAnalyzer(jsonResponse({ result: {} }));
+
+    const error = await analyzer.analyze(image).catch((e) => e);
+
+    expect(error.statusCode).toBe(502);
+    expect(error.message).toBe('Image analysis service returned an invalid response');
   });
 });
