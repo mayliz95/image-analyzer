@@ -1,10 +1,15 @@
 import express from 'express';
-import { analyzeRouter } from './routes/analyze';
+import { createAnalyzeRouter } from './routes/analyze';
+import type { ImageAnalyzer } from './types/analysis';
 
-export const app = express();
+export function createApp(analyzer: ImageAnalyzer) {
+  const app = express();
 
-app.use('/api', analyzeRouter);
+  app.get('/api/health', (_req, res) => {
+    res.json({ status: 'ok' });
+  });
 
-app.get('/api/health', (_req, res) => {
-  res.json({ status: 'ok' });
-});
+  app.use('/api', createAnalyzeRouter(analyzer));
+
+  return app;
+}
