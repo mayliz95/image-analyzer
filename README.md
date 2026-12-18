@@ -126,9 +126,9 @@ Solo se publica el puerto **8080**: el backend queda accesible únicamente desde
 - Las credenciales se leen de `backend/.env` al arrancar. **No se incluyen en las imágenes**
   (`.dockerignore` excluye cualquier `.env`).
 - Dentro de Docker, `PORT` se fija en `3000` aunque `backend/.env` diga otro valor.
-- Si cambias `MAX_UPLOAD_SIZE_MB`, recuerda que nginx limita las subidas a 10 MB
-  (`client_max_body_size` en `frontend/nginx.conf`): debe seguir siendo mayor que el límite del
-  backend.
+- `MAX_UPLOAD_SIZE_MB` admite como máximo 10 MB. nginx acepta 11 MB
+  (`client_max_body_size` en `frontend/nginx.conf`) para que el backend sea quien responda el
+  error.
 - Si editas `backend/.env` con los contenedores en marcha, aplica el cambio con
   `docker compose up -d --force-recreate backend`.
 
@@ -165,7 +165,7 @@ repositorio**). `backend/.env.example` sirve de plantilla.
 | `IMAGGA_TAG_LIMIT` | No | `10` | Máximo de etiquetas por imagen. |
 | `IMAGGA_TIMEOUT_MS` | No | `30000` | Tiempo máximo de espera a Imagga, en milisegundos (máximo `120000`). |
 | `PORT` | No | `3000` | Puerto en el que escucha la API. |
-| `MAX_UPLOAD_SIZE_MB` | No | `5` | Tamaño máximo de la imagen, en MB. |
+| `MAX_UPLOAD_SIZE_MB` | No | `5` | Tamaño máximo de la imagen, en MB (máximo `10`). |
 
 Si falta alguna variable obligatoria, o una numérica no es un entero positivo (o supera su
 máximo), el servidor no arranca y muestra un mensaje explicativo.

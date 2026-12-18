@@ -71,6 +71,21 @@ describe('loadConfig', () => {
     },
   );
 
+  describe('MAX_UPLOAD_SIZE_MB ceiling', () => {
+    it('accepts the maximum of 10 MB', () => {
+      const config = loadConfig({ ...credentials, MAX_UPLOAD_SIZE_MB: '10' });
+
+      expect(config.maxUploadSizeBytes).toBe(10 * 1024 * 1024);
+    });
+
+    it('rejects anything above the maximum', () => {
+      const env = { ...credentials, MAX_UPLOAD_SIZE_MB: '11' };
+
+      expect(() => loadConfig(env)).toThrow(ConfigError);
+      expect(() => loadConfig(env)).toThrow('MAX_UPLOAD_SIZE_MB must not be greater than 10.');
+    });
+  });
+
   describe('IMAGGA_TIMEOUT_MS ceiling', () => {
     it('accepts the maximum of 120000 ms', () => {
       const config = loadConfig({ ...credentials, IMAGGA_TIMEOUT_MS: '120000' });
