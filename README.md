@@ -15,6 +15,7 @@ etiquetas, ordenadas de mayor a menor confianza.
 | Servicio de IA | [Imagga](https://imagga.com) (API de etiquetado de imágenes) |
 | Pruebas | Vitest 5.1, Supertest (backend), Testing Library (frontend) |
 | Calidad | oxlint (frontend) |
+| Contenedores | Docker y Docker Compose; nginx sirve el frontend |
 
 Todas las dependencias están fijadas a una versión exacta (sin `^`) para que la instalación sea
 reproducible.
@@ -25,6 +26,7 @@ reproducible.
 - **Credenciales de Imagga.** Crea una cuenta gratuita en [imagga.com](https://imagga.com) y
   copia la *API Key* y el *API Secret* de tu panel. El plan gratuito permite unas **100 llamadas
   al mes**, así que conviene no abusar de las pruebas manuales.
+- **Docker** (opcional), solo si prefieres [ejecutarlo con contenedores](#ejecución-con-docker).
 
 ## Instalación y ejecución local
 
@@ -78,6 +80,77 @@ Abre **http://localhost:5173** en el navegador. En desarrollo, Vite reenvía las
 cd backend && npm run build && npm start     # compila a dist/ y arranca la API
 cd frontend && npm run build                 # genera frontend/dist
 ```
+
+## Ejecución con Docker
+
+Alternativa a la instalación manual: levanta el backend y el frontend con un solo comando, sin
+instalar Node. Necesitas [Docker Desktop](https://www.docker.com/products/docker-desktop/) (o
+Docker Engine con Compose).
+
+1. Crea `backend/.env` y completa tus credenciales de Imagga, como se explica en
+   [Variables de entorno](#variables-de-entorno):
+
+   ```bash
+   # macOS / Linux / Git Bash
+   cp backend/.env.example backend/.env
+   ```
+
+   ```powershell
+   # Windows (PowerShell)
+   Copy-Item backend\.env.example backend\.env
+   ```
+
+2. Construye y arranca los dos servicios desde la raíz del proyecto:
+
+   ```bash
+   docker compose up --build
+   ```
+
+   La primera vez descarga las imágenes base y tarda unos minutos.
+
+3. Abre **http://localhost:8080** en el navegador.
+
+Para detenerlo, pulsa `Ctrl + C` o ejecuta `docker compose down`.
+
+**Cómo funciona.** Hay dos imágenes, una por servicio:
+
+- **`backend`:** Node 26 sobre Alpine, con solo las dependencias de producción y sin usar el
+  usuario administrador. Tiene un *healthcheck* sobre `/api/health`.
+- **`frontend`:** compila la aplicación y la sirve con nginx, que además reenvía `/api` al
+  backend. Como el navegador solo habla con nginx, no hace falta configurar CORS.
+
+Solo se publica el puerto **8080**: el backend queda accesible únicamente desde dentro de Docker.
+
+**Notas**
+
+- Las credenciales se leen de `backend/.env` al arrancar. **No se incluyen en las imágenes**
+  (`.dockerignore` excluye cualquier `.env`).
+- Dentro de Docker, `PORT` se fija en `3000` aunque `backend/.env` diga otro valor.
+- Si cambias `MAX_UPLOAD_SIZE_MB`, recuerda que nginx limita las subidas a 10 MB
+  (`client_max_body_size` en `frontend/nginx.conf`): debe seguir siendo mayor que el límite del
+  backend.
+- Si editas `backend/.env` con los contenedores en marcha, aplica el cambio con
+  `docker compose up -d --force-recreate backend`.
+
+**Problemas frecuentes en Windows.** Docker Desktop funciona sobre WSL 2. Si abajo a la
+izquierda aparece *Engine stopped*:
+
+1. Activa la función de Windows (PowerShell como administrador) y reinicia:
+   `Enable-WindowsOptionalFeature -Online -FeatureName VirtualMachinePlatform`
+2. Instala WSL con `wsl --install` y reinicia si lo pide.
+3. Si Docker avisa de que la virtualización está desactivada, actívala en la BIOS/UEFI del equipo
+   (suele llamarse *Intel VT-x*, *Virtualization Technology*, *AMD-V* o *SVM Mode*).
+
+### Despliegue
+
+El proyecto no está desplegado, pero las imágenes pueden ejecutarse en cualquier servidor con
+Docker (por ejemplo, una instancia EC2) o en un servicio de contenedores. En un entorno real
+habría que:
+
+- Pasar `IMAGGA_API_KEY` e `IMAGGA_API_SECRET` como secretos del entorno, nunca en el repositorio
+  ni en la imagen.
+- Poner HTTPS (certificado y dominio) delante de nginx.
+- Mantener nginx como único punto de entrada, de modo que `/api` llegue al backend sin CORS.
 
 ## Variables de entorno
 
@@ -157,7 +230,9 @@ dobles de prueba.
 
 ```
 image-analyzer/
+├── docker-compose.yml    Levanta backend y frontend con un solo comando
 ├── backend/
+│   ├── Dockerfile        Imagen del backend (compila y deja solo lo necesario)
 │   └── src/
 │       ├── analyzers/    Integración con Imagga (cliente HTTP, errores y timeout)
 │       ├── errors/       AppError: errores con código HTTP y mensaje seguro
@@ -166,6 +241,8 @@ image-analyzer/
 │       ├── types/        Contrato de la respuesta y de los analizadores
 │       └── utils/        Detección del formato de imagen por su firma
 └── frontend/
+    ├── Dockerfile        Imagen del frontend (compila y lo sirve con nginx)
+    ├── nginx.conf        Sirve la web y reenvía /api al backend
     └── src/
         ├── api/          Llamada al backend y traducción de errores para el usuario
         ├── components/   ImageUploader, AnalyzeButton y ResultsPanel (con su CSS y pruebas)
