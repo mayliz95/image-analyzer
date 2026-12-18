@@ -228,13 +228,17 @@ no procesó GIF ni WebP en las pruebas, por lo que se rechazan con un `415`.
 ## Pruebas
 
 ```bash
-cd backend && npm test      # 34 pruebas
-cd frontend && npm test     # 66 pruebas
+cd backend && npm test
+cd frontend && npm test
 cd frontend && npm run lint
 ```
 
 Las pruebas **no llaman a Imagga ni consumen tu cuota**: el servicio externo se sustituye por
 dobles de prueba.
+
+Para ver la cobertura, ejecuta `npm run test:coverage` en `backend` o en `frontend`. El informe
+no cuenta las propias pruebas ni los archivos de arranque (`server.ts` y `main.tsx`), que solo
+conectan piezas ya probadas por separado.
 
 ## Estructura del proyecto
 
