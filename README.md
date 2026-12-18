@@ -163,11 +163,15 @@ repositorio**). `backend/.env.example` sirve de plantilla.
 | `IMAGGA_API_SECRET` | Sí | – | API Secret de Imagga. |
 | `IMAGGA_LANGUAGE` | No | `en` | Idioma de las etiquetas (por ejemplo `es`). |
 | `IMAGGA_TAG_LIMIT` | No | `10` | Máximo de etiquetas por imagen. |
+| `IMAGGA_TIMEOUT_MS` | No | `30000` | Tiempo máximo de espera a Imagga, en milisegundos (máximo `120000`). |
 | `PORT` | No | `3000` | Puerto en el que escucha la API. |
 | `MAX_UPLOAD_SIZE_MB` | No | `5` | Tamaño máximo de la imagen, en MB. |
 
-Si falta alguna variable obligatoria, o una numérica no es un entero positivo, el servidor no
-arranca y muestra un mensaje explicativo.
+Si falta alguna variable obligatoria, o una numérica no es un entero positivo (o supera su
+máximo), el servidor no arranca y muestra un mensaje explicativo.
+
+Si subes `MAX_UPLOAD_SIZE_MB`, sube también `IMAGGA_TIMEOUT_MS`: las imágenes grandes tardan más
+y, si se agota el tiempo, la API responde `504`.
 
 ## API
 
@@ -203,7 +207,7 @@ En PowerShell usa `curl.exe` en lugar de `curl`.
 | `413` | La imagen supera el tamaño máximo (5 MB por defecto). |
 | `415` | El archivo no es una imagen JPEG o PNG. |
 | `502` | El servicio de IA falló, no está disponible o devolvió una respuesta inválida. |
-| `504` | El servicio de IA no respondió a tiempo (15 segundos). |
+| `504` | El servicio de IA no respondió a tiempo (30 segundos por defecto). |
 | `500` | Error inesperado del servidor (el detalle solo se registra en el log, no se envía). |
 
 ### `GET /api/health`

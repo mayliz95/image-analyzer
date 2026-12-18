@@ -5,7 +5,8 @@ const TAGS_URL = 'https://api.imagga.com/v2/tags';
 
 // Imagga returns about a hundred tags per image, most of them with a very low confidence.
 const DEFAULT_TAG_LIMIT = 10;
-const DEFAULT_TIMEOUT_MS = 15_000;
+// Large images take a while to upload from a slow connection: a 10 MB photo took about 30 s.
+const DEFAULT_TIMEOUT_MS = 30_000;
 const INVALID_RESPONSE_MESSAGE = 'Image analysis service returned an invalid response';
 
 interface ImaggaTagsResponse {
@@ -36,7 +37,7 @@ export interface ImaggaAnalyzerOptions {
   language?: string;
   /** Maximum number of tags to request (defaults to 10). */
   limit?: number;
-  /** How long to wait for Imagga before giving up, in milliseconds (defaults to 15 s). */
+  /** How long to wait for Imagga before giving up, in milliseconds (defaults to 30 s). */
   timeoutMs?: number;
   /** Injectable for tests; defaults to the global fetch. */
   fetchFn?: typeof fetch;

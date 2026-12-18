@@ -1,5 +1,7 @@
 const DEFAULT_PORT = 3000;
 const BYTES_PER_MB = 1024 * 1024;
+// Ceiling that keeps a typo (e.g. an extra zero) from making requests hang for minutes.
+const MAX_IMAGGA_TIMEOUT_MS = 120_000;
 
 export interface Config {
   port: number;
@@ -10,6 +12,7 @@ export interface Config {
     apiSecret: string;
     language: string | undefined;
     limit: number | undefined;
+    timeoutMs: number | undefined;
   };
 }
 
@@ -21,8 +24,12 @@ export class ConfigError extends Error {
   }
 }
 
-/** Reads an optional variable that must be a positive integer. */
-function readPositiveInteger(env: NodeJS.ProcessEnv, name: string): number | undefined {
+/** Reads an optional variable that must be a positive integer, up to `max` when given. */
+function readPositiveInteger(
+  env: NodeJS.ProcessEnv,
+  name: string,
+  max?: number,
+): number | undefined {
   const raw = env[name];
   if (!raw) {
     return undefined;
@@ -31,6 +38,9 @@ function readPositiveInteger(env: NodeJS.ProcessEnv, name: string): number | und
   const value = Number(raw);
   if (!Number.isInteger(value) || value < 1) {
     throw new ConfigError(`${name} must be a positive integer.`);
+  }
+  if (max !== undefined && value > max) {
+    throw new ConfigError(`${name} must not be greater than ${max}.`);
   }
   return value;
 }
@@ -56,6 +66,7 @@ export function loadConfig(env: NodeJS.ProcessEnv): Config {
       apiSecret,
       language: env.IMAGGA_LANGUAGE || undefined,
       limit: readPositiveInteger(env, 'IMAGGA_TAG_LIMIT'),
+      timeoutMs: readPositiveInteger(env, 'IMAGGA_TIMEOUT_MS', MAX_IMAGGA_TIMEOUT_MS),
     },
   };
 }
