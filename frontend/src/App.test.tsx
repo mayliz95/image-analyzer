@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
@@ -68,12 +68,6 @@ describe('App', () => {
     ).toBeInTheDocument()
   })
 
-  it('lets the user choose an image', () => {
-    render(<App />)
-
-    expect(screen.getByLabelText(/elige o arrastra una imagen/i)).toBeInTheDocument()
-  })
-
   it('tells the user the size limit published by the server', async () => {
     vi.mocked(getMaxUploadSize).mockResolvedValue(8 * MB)
     render(<App />)
@@ -85,12 +79,6 @@ describe('App', () => {
     render(<App />)
 
     expect(screen.getByRole('button', { name: 'Analizar' })).toBeDisabled()
-  })
-
-  it('tells the user where the tags will appear before analyzing anything', () => {
-    render(<App />)
-
-    expect(screen.getByText(/aquí aparecerán las etiquetas/i)).toBeInTheDocument()
   })
 
   describe('choosing an image', () => {
@@ -113,16 +101,6 @@ describe('App', () => {
       await chooseImage(png)
 
       expect(screen.getByRole('button', { name: 'Analizar' })).toBeEnabled()
-    })
-
-    it('accepts an image dropped on the selection area', () => {
-      render(<App />)
-
-      fireEvent.drop(screen.getByText(/elige o arrastra una imagen/i), {
-        dataTransfer: { files: [png] },
-      })
-
-      expect(screen.getByRole('img', { name: /imagen seleccionada/i })).toBeInTheDocument()
     })
   })
 

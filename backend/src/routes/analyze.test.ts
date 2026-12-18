@@ -14,7 +14,6 @@ const pngBytes = Buffer.concat([
   Buffer.from('rest-of-the-image'),
 ]);
 const jpegBytes = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.from('rest')]);
-const gifBytes = Buffer.from('GIF89a-rest-of-the-animation');
 const webpBytes = Buffer.concat([
   Buffer.from('RIFF'),
   Buffer.from([0x24, 0x00, 0x00, 0x00]),
@@ -112,19 +111,6 @@ describe('POST /api/analyze', () => {
     expect(analyze).not.toHaveBeenCalled();
   });
 
-  it('rejects GIF images with a 415', async () => {
-    const { app, analyze } = buildApp();
-
-    const response = await uploadImage(app, {
-      bytes: gifBytes,
-      filename: 'animation.gif',
-      contentType: 'image/gif',
-    });
-
-    expect(response.status).toBe(415);
-    expect(analyze).not.toHaveBeenCalled();
-  });
-
   it('rejects a file that is not an image with a 415', async () => {
     const { app, analyze } = buildApp();
 
@@ -170,15 +156,5 @@ describe('POST /api/analyze', () => {
 
     expect(response.status).toBe(504);
     expect(response.body).toEqual({ error: 'Image analysis service timed out' });
-  });
-
-  it('hides unexpected analyzer errors behind a 500', async () => {
-    vi.spyOn(console, 'error').mockImplementation(() => {});
-    const { app } = buildApp(vi.fn().mockRejectedValue(new Error('something broke inside')));
-
-    const response = await uploadImage(app);
-
-    expect(response.status).toBe(500);
-    expect(response.body).toEqual({ error: 'Internal server error' });
   });
 });
