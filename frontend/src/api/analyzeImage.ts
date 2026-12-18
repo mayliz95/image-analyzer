@@ -5,7 +5,7 @@ const UNEXPECTED_ERROR = 'Ocurrió un error inesperado. Inténtalo de nuevo.'
 // The server explains its errors in English for developers; the user gets a message by status.
 const ERROR_MESSAGES: Record<number, string> = {
   400: 'No se pudo enviar la imagen. Inténtalo de nuevo.',
-  413: 'La imagen es demasiado grande. El tamaño máximo es 5 MB.',
+  413: 'La imagen es demasiado grande. Elige una más pequeña.',
   415: 'Formato no válido. Elige una imagen JPG o PNG.',
   502: 'El servicio de análisis no está disponible en este momento. Inténtalo más tarde.',
   504: 'El servicio de análisis tardó demasiado en responder. Inténtalo de nuevo.',

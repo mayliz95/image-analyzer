@@ -1,5 +1,7 @@
 const DEFAULT_PORT = 3000;
 const BYTES_PER_MB = 1024 * 1024;
+// Matches the request size limit of the nginx proxy and keeps uploads within the Imagga timeout.
+const MAX_UPLOAD_SIZE_MB = 10;
 // Ceiling that keeps a typo (e.g. an extra zero) from making requests hang for minutes.
 const MAX_IMAGGA_TIMEOUT_MS = 120_000;
 
@@ -56,7 +58,7 @@ export function loadConfig(env: NodeJS.ProcessEnv): Config {
     );
   }
 
-  const maxUploadSizeMb = readPositiveInteger(env, 'MAX_UPLOAD_SIZE_MB');
+  const maxUploadSizeMb = readPositiveInteger(env, 'MAX_UPLOAD_SIZE_MB', MAX_UPLOAD_SIZE_MB);
 
   return {
     port: readPositiveInteger(env, 'PORT') ?? DEFAULT_PORT,

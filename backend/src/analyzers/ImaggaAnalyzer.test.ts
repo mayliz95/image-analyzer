@@ -11,7 +11,10 @@ function jsonResponse(body: unknown, status = 200) {
   });
 }
 
-function buildAnalyzer(response: Response, options: { language?: string; limit?: number } = {}) {
+function buildAnalyzer(
+  response: Response,
+  options: { language?: string; limit?: number; timeoutMs?: number } = {},
+) {
   const fetchFn = vi.fn().mockResolvedValue(response);
   const analyzer = new ImaggaAnalyzer({
     apiKey: 'my-key',
@@ -135,12 +138,27 @@ describe('ImaggaAnalyzer', () => {
     expect(error.message).toBe('Image analysis service timed out');
   });
 
-  it('gives the request a time limit', async () => {
+  it('gives the request a time limit of 30 seconds by default', async () => {
+    const timeout = vi.spyOn(AbortSignal, 'timeout');
     const { analyzer, fetchFn } = buildAnalyzer(jsonResponse({ result: { tags: [] } }));
 
     await analyzer.analyze(image);
 
+    expect(timeout).toHaveBeenCalledWith(30_000);
     expect(fetchFn.mock.calls[0][1].signal).toBeInstanceOf(AbortSignal);
+    timeout.mockRestore();
+  });
+
+  it('uses the configured time limit', async () => {
+    const timeout = vi.spyOn(AbortSignal, 'timeout');
+    const { analyzer } = buildAnalyzer(jsonResponse({ result: { tags: [] } }), {
+      timeoutMs: 45_000,
+    });
+
+    await analyzer.analyze(image);
+
+    expect(timeout).toHaveBeenCalledWith(45_000);
+    timeout.mockRestore();
   });
 
   it('fails with a 502 when Imagga answers with something that is not the expected JSON', async () => {

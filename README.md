@@ -126,9 +126,9 @@ Solo se publica el puerto **8080**: el backend queda accesible únicamente desde
 - Las credenciales se leen de `backend/.env` al arrancar. **No se incluyen en las imágenes**
   (`.dockerignore` excluye cualquier `.env`).
 - Dentro de Docker, `PORT` se fija en `3000` aunque `backend/.env` diga otro valor.
-- Si cambias `MAX_UPLOAD_SIZE_MB`, recuerda que nginx limita las subidas a 10 MB
-  (`client_max_body_size` en `frontend/nginx.conf`): debe seguir siendo mayor que el límite del
-  backend.
+- `MAX_UPLOAD_SIZE_MB` admite como máximo 10 MB. nginx acepta 11 MB
+  (`client_max_body_size` en `frontend/nginx.conf`) para que el backend sea quien responda el
+  error.
 - Si editas `backend/.env` con los contenedores en marcha, aplica el cambio con
   `docker compose up -d --force-recreate backend`.
 
@@ -165,7 +165,7 @@ repositorio**). `backend/.env.example` sirve de plantilla.
 | `IMAGGA_TAG_LIMIT` | No | `10` | Máximo de etiquetas por imagen. |
 | `IMAGGA_TIMEOUT_MS` | No | `30000` | Tiempo máximo de espera a Imagga, en milisegundos (máximo `120000`). |
 | `PORT` | No | `3000` | Puerto en el que escucha la API. |
-| `MAX_UPLOAD_SIZE_MB` | No | `5` | Tamaño máximo de la imagen, en MB. |
+| `MAX_UPLOAD_SIZE_MB` | No | `5` | Tamaño máximo de la imagen, en MB (máximo `10`). |
 
 Si falta alguna variable obligatoria, o una numérica no es un entero positivo (o supera su
 máximo), el servidor no arranca y muestra un mensaje explicativo.
@@ -214,6 +214,12 @@ En PowerShell usa `curl.exe` en lugar de `curl`.
 
 Devuelve `{"status":"ok"}`. Sirve para comprobar que el servidor está en marcha.
 
+### `GET /api/config`
+
+Devuelve el tamaño máximo de imagen que acepta el servidor, por ejemplo
+`{"maxUploadSizeBytes":5242880}`. El frontend lo consulta al cargar, así que el límite se
+configura solo en el backend (`MAX_UPLOAD_SIZE_MB`).
+
 ### Formatos admitidos
 
 Solo **JPEG y PNG**, comprobados por el contenido real del archivo y no por su extensión. Imagga
@@ -222,13 +228,17 @@ no procesó GIF ni WebP en las pruebas, por lo que se rechazan con un `415`.
 ## Pruebas
 
 ```bash
-cd backend && npm test      # 34 pruebas
-cd frontend && npm test     # 66 pruebas
+cd backend && npm test
+cd frontend && npm test
 cd frontend && npm run lint
 ```
 
 Las pruebas **no llaman a Imagga ni consumen tu cuota**: el servicio externo se sustituye por
 dobles de prueba.
+
+Para ver la cobertura, ejecuta `npm run test:coverage` en `backend` o en `frontend`. El informe
+no cuenta las propias pruebas ni los archivos de arranque (`server.ts` y `main.tsx`), que solo
+conectan piezas ya probadas por separado.
 
 ## Estructura del proyecto
 
@@ -241,17 +251,18 @@ image-analyzer/
 │       ├── analyzers/    Integración con Imagga (cliente HTTP, errores y timeout)
 │       ├── errors/       AppError: errores con código HTTP y mensaje seguro
 │       ├── middleware/   Subida de archivos (límite de tamaño) y manejo central de errores
-│       ├── routes/       Endpoint POST /api/analyze
+│       ├── routes/       Endpoints POST /api/analyze y GET /api/config
 │       ├── types/        Contrato de la respuesta y de los analizadores
-│       └── utils/        Detección del formato de imagen por su firma
+│       ├── utils/        Detección del formato de imagen por su firma
+│       └── config.ts     Lectura y validación de las variables de entorno
 └── frontend/
     ├── Dockerfile        Imagen del frontend (compila y lo sirve con nginx)
     ├── nginx.conf        Sirve la web y reenvía /api al backend
     └── src/
-        ├── api/          Llamada al backend y traducción de errores para el usuario
+        ├── api/          Llamadas al backend (análisis y límite de tamaño) y errores para el usuario
         ├── components/   ImageUploader, AnalyzeButton y ResultsPanel (con su CSS y pruebas)
         ├── types/        Contrato de la respuesta del backend
-        └── utils/        Validación de la imagen en el cliente
+        └── utils/        Validación de la imagen en el cliente y formato de tamaños
 ```
 
 ## Decisiones de diseño
@@ -263,7 +274,8 @@ image-analyzer/
 - **Los errores del servidor no filtran detalles internos.** El mensaje que llega al cliente es
   seguro, y la causa real se registra solo en el log del servidor.
 - **La validación se hace en ambos lados.** El frontend valida formato y tamaño para ahorrar
-  esperas al usuario, y el backend vuelve a validar porque no puede fiarse del cliente.
+  esperas al usuario, y el backend vuelve a validar porque no puede fiarse del cliente. El límite
+  de tamaño se configura solo en el backend: el frontend lo consulta en `GET /api/config`.
 - **Los mensajes que ve el usuario están en español**, y se eligen según el código de estado de la
   respuesta, no según el texto técnico del servidor.
 - **Desarrollo guiado por pruebas.** Cada funcionalidad se desarrolló junto con sus pruebas.

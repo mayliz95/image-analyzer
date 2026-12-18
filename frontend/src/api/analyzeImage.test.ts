@@ -53,7 +53,7 @@ describe('analyzeImage', () => {
   })
 
   it.each([
-    [413, 'La imagen es demasiado grande. El tamaño máximo es 5 MB.'],
+    [413, 'La imagen es demasiado grande. Elige una más pequeña.'],
     [415, 'Formato no válido. Elige una imagen JPG o PNG.'],
     [
       502,
