@@ -146,6 +146,29 @@ describe('POST /api/analyze', () => {
     expect(analyze).not.toHaveBeenCalled();
   });
 
+  it('responds with 400 when the upload cannot be processed', async () => {
+    const { app, analyze } = buildApp();
+    // A file part without the name of its form field is not something the form can describe.
+    const body = [
+      '--boundary',
+      'Content-Disposition: form-data; filename="photo.png"',
+      'Content-Type: image/png',
+      '',
+      'not-read',
+      '--boundary--',
+      '',
+    ].join('\r\n');
+
+    const response = await request(app)
+      .post('/api/analyze')
+      .set('Content-Type', 'multipart/form-data; boundary=boundary')
+      .send(body);
+
+    expect(response.status).toBe(400);
+    expect(response.body).toEqual({ error: 'The upload could not be processed.' });
+    expect(analyze).not.toHaveBeenCalled();
+  });
+
   it('responds with the status of the AppError thrown by the analyzer', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     const { app } = buildApp(
