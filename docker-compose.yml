@@ -1,0 +1,23 @@
+services:
+  backend:
+    build: ./backend
+    # Imagga credentials and options come from backend/.env (copy backend/.env.example first).
+    env_file: ./backend/.env
+    environment:
+      # nginx forwards /api to this port, so it is fixed whatever backend/.env says.
+      PORT: 3000
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:3000/api/health"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    restart: unless-stopped
+
+  frontend:
+    build: ./frontend
+    ports:
+      - "8080:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+    restart: unless-stopped

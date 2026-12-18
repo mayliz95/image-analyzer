@@ -1,0 +1,11 @@
+node_modules
+dist
+coverage
+*.log
+
+# Credentials must never end up inside an image.
+.env
+.env.*
+
+Dockerfile
+.dockerignore
