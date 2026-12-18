@@ -251,17 +251,18 @@ image-analyzer/
 │       ├── analyzers/    Integración con Imagga (cliente HTTP, errores y timeout)
 │       ├── errors/       AppError: errores con código HTTP y mensaje seguro
 │       ├── middleware/   Subida de archivos (límite de tamaño) y manejo central de errores
-│       ├── routes/       Endpoint POST /api/analyze
+│       ├── routes/       Endpoints POST /api/analyze y GET /api/config
 │       ├── types/        Contrato de la respuesta y de los analizadores
-│       └── utils/        Detección del formato de imagen por su firma
+│       ├── utils/        Detección del formato de imagen por su firma
+│       └── config.ts     Lectura y validación de las variables de entorno
 └── frontend/
     ├── Dockerfile        Imagen del frontend (compila y lo sirve con nginx)
     ├── nginx.conf        Sirve la web y reenvía /api al backend
     └── src/
-        ├── api/          Llamada al backend y traducción de errores para el usuario
+        ├── api/          Llamadas al backend (análisis y límite de tamaño) y errores para el usuario
         ├── components/   ImageUploader, AnalyzeButton y ResultsPanel (con su CSS y pruebas)
         ├── types/        Contrato de la respuesta del backend
-        └── utils/        Validación de la imagen en el cliente
+        └── utils/        Validación de la imagen en el cliente y formato de tamaños
 ```
 
 ## Decisiones de diseño
