@@ -214,6 +214,12 @@ En PowerShell usa `curl.exe` en lugar de `curl`.
 
 Devuelve `{"status":"ok"}`. Sirve para comprobar que el servidor está en marcha.
 
+### `GET /api/config`
+
+Devuelve el tamaño máximo de imagen que acepta el servidor, por ejemplo
+`{"maxUploadSizeBytes":5242880}`. El frontend lo consulta al cargar, así que el límite se
+configura solo en el backend (`MAX_UPLOAD_SIZE_MB`).
+
 ### Formatos admitidos
 
 Solo **JPEG y PNG**, comprobados por el contenido real del archivo y no por su extensión. Imagga
