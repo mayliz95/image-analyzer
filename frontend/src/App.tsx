@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import './App.css'
 import { analyzeImage } from './api/analyzeImage'
+import { getMaxUploadSize } from './api/getMaxUploadSize'
 import AnalyzeButton from './components/AnalyzeButton/AnalyzeButton'
 import ImageUploader from './components/ImageUploader/ImageUploader'
 import ResultsPanel from './components/ResultsPanel/ResultsPanel'
@@ -25,7 +26,19 @@ function App() {
   const [image, setImage] = useState<SelectedImage | null>(null)
   const [selectionError, setSelectionError] = useState<string | null>(null)
   const [analysis, setAnalysis] = useState<Analysis>({ status: 'idle' })
+  // The backend decides the size limit; null means it is not known (yet).
+  const [maxUploadSize, setMaxUploadSize] = useState<number | null>(null)
   const analysisRequest = useRef<AbortController | null>(null)
+
+  useEffect(() => {
+    const request = new AbortController()
+    getMaxUploadSize(request.signal).then((limit) => {
+      if (!request.signal.aborted) {
+        setMaxUploadSize(limit)
+      }
+    })
+    return () => request.abort()
+  }, [])
 
   // The preview is an object URL that keeps the file in memory until it is released.
   useEffect(() => {
@@ -45,7 +58,7 @@ function App() {
   }
 
   function handleSelect(file: File) {
-    const error = validateImage(file)
+    const error = validateImage(file, maxUploadSize)
     resetAnalysis()
     setSelectionError(error)
     setImage(error ? null : { file, url: URL.createObjectURL(file), name: file.name })
@@ -95,6 +108,7 @@ function App() {
           <ImageUploader
             image={image ?? undefined}
             error={selectionError}
+            maxSizeBytes={maxUploadSize}
             onSelect={handleSelect}
             onRemove={handleRemove}
           />

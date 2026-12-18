@@ -3,9 +3,13 @@ import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
 import { analyzeImage } from './api/analyzeImage'
+import { getMaxUploadSize } from './api/getMaxUploadSize'
 import type { Tag } from './types/analysis'
 
 vi.mock('./api/analyzeImage')
+vi.mock('./api/getMaxUploadSize')
+
+const MB = 1024 * 1024
 
 const png = new File(['image'], 'perro.png', { type: 'image/png' })
 const gif = new File(['image'], 'animacion.gif', { type: 'image/gif' })
@@ -28,6 +32,12 @@ function deferred<T>() {
 // The browser's "accept" filter is bypassed so that the app's own validation can be tested.
 const user = userEvent.setup({ applyAccept: false })
 
+function imageOfSize(size: number) {
+  const file = new File(['image'], 'enorme.png', { type: 'image/png' })
+  Object.defineProperty(file, 'size', { value: size })
+  return file
+}
+
 function chooseImage(file: File) {
   return user.upload(screen.getByLabelText(/elige o arrastra una imagen/i), file)
 }
@@ -38,6 +48,8 @@ describe('App', () => {
     URL.createObjectURL = vi.fn(() => 'blob:preview')
     URL.revokeObjectURL = vi.fn()
     vi.mocked(analyzeImage).mockReset()
+    vi.mocked(getMaxUploadSize).mockReset()
+    vi.mocked(getMaxUploadSize).mockResolvedValue(5 * MB)
   })
 
   it('shows the title of the application', () => {
@@ -60,6 +72,13 @@ describe('App', () => {
     render(<App />)
 
     expect(screen.getByLabelText(/elige o arrastra una imagen/i)).toBeInTheDocument()
+  })
+
+  it('tells the user the size limit published by the server', async () => {
+    vi.mocked(getMaxUploadSize).mockResolvedValue(8 * MB)
+    render(<App />)
+
+    expect(await screen.findByText('Formatos JPG o PNG, hasta 8 MB')).toBeInTheDocument()
   })
 
   it('shows the analyze button disabled until there is an image', () => {
@@ -121,16 +140,27 @@ describe('App', () => {
       expect(URL.createObjectURL).not.toHaveBeenCalled()
     })
 
-    it('shows the size error for an image that is too large', async () => {
-      const big = new File(['image'], 'enorme.png', { type: 'image/png' })
-      Object.defineProperty(big, 'size', { value: 6 * 1024 * 1024 })
+    it('shows the size error for an image above the limit given by the server', async () => {
+      vi.mocked(getMaxUploadSize).mockResolvedValue(2 * MB)
       render(<App />)
+      await screen.findByText(/hasta 2 mb/i)
 
-      await chooseImage(big)
+      await chooseImage(imageOfSize(3 * MB))
 
       expect(screen.getByRole('alert')).toHaveTextContent(
-        'La imagen es demasiado grande. El tamaño máximo es 5 MB.',
+        'La imagen es demasiado grande. El tamaño máximo es 2 MB.',
       )
+    })
+
+    it('leaves the size check to the server when its limit could not be read', async () => {
+      vi.mocked(getMaxUploadSize).mockResolvedValue(null)
+      render(<App />)
+      await screen.findByText('Formatos JPG o PNG')
+
+      await chooseImage(imageOfSize(50 * MB))
+
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+      expect(screen.getByRole('img', { name: /imagen seleccionada/i })).toBeInTheDocument()
     })
 
     it('clears the error once a valid image is chosen', async () => {

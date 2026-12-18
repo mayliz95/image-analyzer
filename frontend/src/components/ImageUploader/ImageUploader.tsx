@@ -1,4 +1,5 @@
 import { type ChangeEvent, type DragEvent, useState } from 'react'
+import { formatSize } from '../../utils/formatSize'
 import './ImageUploader.css'
 
 interface SelectedImage {
@@ -9,11 +10,13 @@ interface SelectedImage {
 interface ImageUploaderProps {
   image?: SelectedImage
   error?: string | null
+  /** Largest image the server accepts; the hint omits it while it is not known. */
+  maxSizeBytes?: number | null
   onSelect?: (file: File) => void
   onRemove?: () => void
 }
 
-function ImageUploader({ image, error, onSelect, onRemove }: ImageUploaderProps) {
+function ImageUploader({ image, error, maxSizeBytes, onSelect, onRemove }: ImageUploaderProps) {
   const [isDragging, setIsDragging] = useState(false)
 
   if (image) {
@@ -97,7 +100,9 @@ function ImageUploader({ image, error, onSelect, onRemove }: ImageUploaderProps)
           <path d="m21 16-5-5-8 8" />
         </svg>
         <span className="uploader-title">Elige o arrastra una imagen</span>
-        <span className="uploader-hint">Formatos JPG o PNG, hasta 5 MB</span>
+        <span className="uploader-hint">
+          {maxSizeBytes ? `Formatos JPG o PNG, hasta ${formatSize(maxSizeBytes)}` : 'Formatos JPG o PNG'}
+        </span>
       </label>
       {error && (
         <p className="uploader-error" role="alert">

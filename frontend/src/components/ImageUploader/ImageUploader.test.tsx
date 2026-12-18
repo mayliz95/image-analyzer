@@ -24,10 +24,15 @@ describe('ImageUploader', () => {
     })
 
     it('tells the user which formats and size are accepted', () => {
-      render(<ImageUploader />)
+      render(<ImageUploader maxSizeBytes={5 * 1024 * 1024} />)
 
-      expect(screen.getByText(/jpg o png/i)).toBeInTheDocument()
-      expect(screen.getByText(/5 mb/i)).toBeInTheDocument()
+      expect(screen.getByText('Formatos JPG o PNG, hasta 5 MB')).toBeInTheDocument()
+    })
+
+    it('only mentions the formats while the maximum size is not known', () => {
+      render(<ImageUploader maxSizeBytes={null} />)
+
+      expect(screen.getByText('Formatos JPG o PNG')).toBeInTheDocument()
     })
 
     it('does not show a remove button', () => {

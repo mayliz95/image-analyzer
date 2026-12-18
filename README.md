@@ -269,7 +269,8 @@ image-analyzer/
 - **Los errores del servidor no filtran detalles internos.** El mensaje que llega al cliente es
   seguro, y la causa real se registra solo en el log del servidor.
 - **La validación se hace en ambos lados.** El frontend valida formato y tamaño para ahorrar
-  esperas al usuario, y el backend vuelve a validar porque no puede fiarse del cliente.
+  esperas al usuario, y el backend vuelve a validar porque no puede fiarse del cliente. El límite
+  de tamaño se configura solo en el backend: el frontend lo consulta en `GET /api/config`.
 - **Los mensajes que ve el usuario están en español**, y se eligen según el código de estado de la
   respuesta, no según el texto técnico del servidor.
 - **Desarrollo guiado por pruebas.** Cada funcionalidad se desarrolló junto con sus pruebas.
